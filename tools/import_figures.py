@@ -48,6 +48,9 @@ def matte(im):
     else:
         cap = np.maximum(r, b)
         g = np.where(g > cap, cap + (g - cap) * 0.15, g)
+        # edges and see-through bits (fur tips, filigree crowns) still carry green: pull it to the r/b average there
+        edge = ndimage.binary_dilation((alpha > 0.02) & (alpha < 0.98), iterations=2)
+        g = np.where(edge, np.minimum(g, (r + b) / 2 + 12), g)
     # keep the subject only: the largest blob (+ anything big attached nearby, e.g. a crown floating just above)
     solid = alpha > 0.5
     lab, n = ndimage.label(ndimage.binary_dilation(solid, iterations=6))

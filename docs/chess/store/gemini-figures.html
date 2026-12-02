@@ -80,7 +80,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
     <ol class="steps">
       <li><div><b>Откройте Gemini</b><p>Сайт <a href="https://gemini.google.com" target="_blank" rel="noopener">gemini.google.com</a> или приложение Gemini, войдите в Google-аккаунт. В поле ввода нажмите «Инструменты» и выберите «Создать изображение». Бесплатно есть дневной лимит картинок, поэтому делайте по одной-две армии в день.</p></div></li>
       <li><div><b>Одна армия — один чат</b><p>Для каждой армии начинайте новый чат и делайте в нём все 6 фигур подряд, начиная с короля. Так стиль внутри армии будет одинаковым. Если фигура вышла в другом стиле, допишите: <code>Same style and lighting as the first image in this chat.</code></p></div></li>
-      <li><div><b>Скопируйте промпт и отправьте</b><p>Нажмите «Копировать промпт» у нужной фигуры ниже и вставьте в Gemini. Промпты на английском — так Gemini рисует точнее.</p></div></li>
+      <li><div><b>Скопируйте промпт и отправьте</b><p>Нажмите «Копировать промпт» у нужной фигуры ниже и вставьте в Gemini. Промпты на английском — так Gemini рисует точнее. Все промпты одной папкой, по файлу на армию, с блоком «все 6 фигур одним сообщением»: <a href="https://github.com/richerdsuper-pixel/kingdoms-chess/tree/main/prompts" target="_blank" rel="noopener">папка prompts на GitHub</a>.</p></div></li>
       <li><div><b>Проверьте картинку</b><ul>
         <li>фигура смотрит <b>влево</b> и видна целиком, ничего не обрезано;</li>
         <li>фон ровный, одного цвета: <span class="swatch" style="background:#00ff00"></span>зелёный или <span class="swatch" style="background:#ff00ff"></span>розовый, как написано в промпте;</li>
@@ -88,8 +88,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
         <li>у короля корона, у ферзя диадема.</li></ul>
         <p style="margin-top:6px">Если что-то не так, напишите Gemini, что исправить, например <code>Face left, show the whole body, flat green background.</code> Значок-звёздочку Gemini в углу оставьте, я его уберу.</p></div></li>
       <li><div><b>Сохраните с именем файла</b><p>Скачайте картинку кнопкой «Скачать» в полном размере, не скриншотом. Переименуйте её точно как в карточке, например <span class="fname">an_lion.png</span>. Формат JPG тоже подойдёт: <span class="fname">an_lion.jpg</span>.</p></div></li>
-      <li><div><b>Загрузите на GitHub</b><p>Положите картинки в папку <span class="fname">incoming</span> на компьютере. Откройте <a href="https://github.com/richerdsuper-pixel/kingdoms-chess/upload/main" target="_blank" rel="noopener">страницу загрузки в репозитории kingdoms-chess</a> и перетащите туда всю папку, затем нажмите «Commit changes». С телефона: в приложении GitHub или в браузере откройте ту же ссылку и выберите файлы.</p></div></li>
-      <li><div><b>Напишите мне «загрузил»</b><p>Я заберу картинки, вырежу фон, подгоню размер и подставку и встрою их в игру. Можно присылать частями, например по одной армии.</p></div></li>
+      <li><div><b>Пришлите картинки Claude в чат</b><p>Проще всего прямо в чат: по одной армии за раз, в порядке король, ферзь, ладья, слон, конь, пешка, и напишите название армии. Можно и через GitHub: назовите файлы как в карточках и загрузите на <a href="https://github.com/richerdsuper-pixel/kingdoms-chess/upload/main" target="_blank" rel="noopener">страницу загрузки kingdoms-chess</a>.</p></div></li>
+      <li><div><b>Готово</b><p>Я вырежу фон, подгоню размер и подставку и встрою фигуры в игру.</p></div></li>
     </ol>
   </section>
 

@@ -1,0 +1,209 @@
+<title>Фигурки через Gemini</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column — steps first, then the figure list grouped by kingdom and army, each card = one Gemini prompt */
+:root {
+  --bg: #f3efe7; --surface: #fffdf8; --ink: #24170d; --dim: #6f5f50; --line: #e2d8c8;
+  --walnut: #5a3418; --maple: #e8cf9f; --coral: #d9552f; --ok: #2f8a55; --okbg: #e3f2e8;
+  --chroma: #00ff00; --magenta: #ff00ff; --code: #f6f1e8;
+  --display: 'Unbounded', 'Trebuchet MS', system-ui, sans-serif;
+  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #17110c; --surface: #211912; --ink: #f2e8da; --dim: #b5a593; --line: #3a2d21;
+  --walnut: #e8cf9f; --maple: #5a3418; --coral: #f07a52; --ok: #6fd296; --okbg: #1d3326; --code: #1b140e; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #17110c; --surface: #211912; --ink: #f2e8da; --dim: #b5a593; --line: #3a2d21;
+  --walnut: #e8cf9f; --maple: #5a3418; --coral: #f07a52; --ok: #6fd296; --okbg: #1d3326; --code: #1b140e; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--body); }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(24px, 5vw, 34px); line-height: 1.15; }
+h2 { font-size: 19px; }
+h3 { font-size: 15px; }
+p { margin: 0; }
+.lead { color: var(--dim); max-width: 62ch; }
+header { display: grid; gap: 12px; }
+.board-strip { height: 10px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--maple) 0 10px, var(--walnut) 10px 20px); opacity: .9; }
+.progress { display: flex; align-items: center; gap: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
+.steps { display: grid; gap: 10px; counter-reset: s; margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.steps li::before { counter-increment: s; content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--walnut); color: var(--bg); display: grid; place-items: center; font: 700 13px var(--display); }
+.steps b { display: block; margin-bottom: 2px; }
+.steps p, .steps ul { color: var(--dim); }
+.steps ul { margin: 6px 0 0; padding-left: 18px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+code, .fname { font-family: var(--mono); font-size: 13px; background: var(--code); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); }
+a { color: var(--coral); }
+.tools { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding: 10px 0; display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--line); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 6px 12px; font: 600 13px var(--body); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--walnut); color: var(--bg); border-color: var(--walnut); }
+.chip:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+#q { flex: 1 1 160px; min-width: 0; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 6px 14px; font: 14px var(--body); }
+.fam { display: grid; gap: 10px; }
+.fam-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; border-bottom: 2px solid var(--walnut); padding-bottom: 6px; }
+.fam-head small { color: var(--dim); font-weight: 600; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; }
+.card.done { border-color: var(--ok); background: var(--okbg); }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.role { font: 700 11px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--coral); }
+.nm { font-weight: 700; }
+.en { color: var(--dim); }
+.sp { flex: 1; }
+.prompt { font: 12.5px/1.5 var(--mono); background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 10px; white-space: pre-wrap; word-break: break-word; max-height: 7.5em; overflow: auto; margin: 0; }
+.btn { border: 0; border-radius: 8px; padding: 7px 12px; font: 600 13px var(--body); cursor: pointer; background: var(--coral); color: #fff; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.done-lbl { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.done-lbl input { width: 18px; height: 18px; accent-color: var(--ok); }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 99px; font-weight: 600; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.toast.on { opacity: 1; }
+.note { background: var(--surface); border-left: 4px solid var(--coral); padding: 12px 14px; border-radius: 0 10px 10px 0; color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+<div class="wrap">
+  <header>
+    <div class="board-strip" aria-hidden="true"></div>
+    <h1>Фигурки через Gemini</h1>
+    <p class="lead">Новые картинки для 189 фигур «Шахмат царств». Gemini рисует бесплатно, вы сохраняете картинки и загружаете их на GitHub, а я убираю фон, подгоняю размер и встраиваю в игру.</p>
+    <div class="progress"><span id="cnt">0 / 189 готово</span><span class="bar"><i id="bar"></i></span></div>
+  </header>
+
+  <section aria-labelledby="how">
+    <h2 id="how" style="margin-bottom:12px">Как сделать</h2>
+    <ol class="steps">
+      <li><div><b>Откройте Gemini</b><p>Сайт <a href="https://gemini.google.com" target="_blank" rel="noopener">gemini.google.com</a> или приложение Gemini, войдите в Google-аккаунт. В поле ввода нажмите «Инструменты» и выберите «Создать изображение». Бесплатно есть дневной лимит картинок, поэтому делайте по одной-две армии в день.</p></div></li>
+      <li><div><b>Одна армия — один чат</b><p>Для каждой армии начинайте новый чат и делайте в нём все 6 фигур подряд, начиная с короля. Так стиль внутри армии будет одинаковым. Если фигура вышла в другом стиле, допишите: <code>Same style and lighting as the first image in this chat.</code></p></div></li>
+      <li><div><b>Скопируйте промпт и отправьте</b><p>Нажмите «Копировать промпт» у нужной фигуры ниже и вставьте в Gemini. Промпты на английском — так Gemini рисует точнее.</p></div></li>
+      <li><div><b>Проверьте картинку</b><ul>
+        <li>фигура смотрит <b>влево</b> и видна целиком, ничего не обрезано;</li>
+        <li>фон ровный, одного цвета: <span class="swatch" style="background:#00ff00"></span>зелёный или <span class="swatch" style="background:#ff00ff"></span>розовый, как написано в промпте;</li>
+        <li>нет надписей, подставки и тени на полу;</li>
+        <li>у короля корона, у ферзя диадема.</li></ul>
+        <p style="margin-top:6px">Если что-то не так, напишите Gemini, что исправить, например <code>Face left, show the whole body, flat green background.</code> Значок-звёздочку Gemini в углу оставьте, я его уберу.</p></div></li>
+      <li><div><b>Сохраните с именем файла</b><p>Скачайте картинку кнопкой «Скачать» в полном размере, не скриншотом. Переименуйте её точно как в карточке, например <span class="fname">an_lion.png</span>. Формат JPG тоже подойдёт: <span class="fname">an_lion.jpg</span>.</p></div></li>
+      <li><div><b>Загрузите на GitHub</b><p>Положите картинки в папку <span class="fname">incoming</span> на компьютере. Откройте <a href="https://github.com/richerdsuper-pixel/kingdoms-chess/upload/main" target="_blank" rel="noopener">страницу загрузки в репозитории kingdoms-chess</a> и перетащите туда всю папку, затем нажмите «Commit changes». С телефона: в приложении GitHub или в браузере откройте ту же ссылку и выберите файлы.</p></div></li>
+      <li><div><b>Напишите мне «загрузил»</b><p>Я заберу картинки, вырежу фон, подгоню размер и подставку и встрою их в игру. Можно присылать частями, например по одной армии.</p></div></li>
+    </ol>
+  </section>
+
+  <p class="note">У новых фигур не будет шагающих ног: Gemini даёт одну картинку, поэтому они будут плавно покачиваться при ходе. Остальные фигуры останутся как есть, пока вы их не замените.</p>
+
+  <section aria-labelledby="list" style="display:grid;gap:18px">
+    <h2 id="list">Фигуры</h2>
+    <div class="tools" id="tools">
+      <input id="q" type="search" placeholder="Найти: лев, Rose, an_…" aria-label="Поиск фигуры">
+      <button class="chip" id="only-left" type="button" aria-pressed="false">Только не готовые</button>
+    </div>
+    <div id="out" style="display:grid;gap:26px"></div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const DATA = [{"k":"animals","kn":"Животные","f":"savanna","fn":"Саванна","fe":"Savanna","i":[["an_lion","k","Лев","Lion"],["an_leopard","q","Леопард","Leopard"],["an_rhino","r","Носорог","Rhino"],["an_elephant","b","Слон","Elephant"],["an_zebra","n","Зебра","Zebra"],["an_vervet","p","Мартышка","Monkey"]]},{"k":"animals","kn":"Животные","f":"ocean","fn":"Океан","fe":"Ocean","i":[["an_humpback","k","Кит","Whale"],["an_gwshark","q","Акула","Shark"],["an_turtle","r","Черепаха","Turtle"],["an_crab","b","Краб","Crab"],["an_dolphin","n","Дельфин","Dolphin"],["an_clownfish","p","Рыбка","Fish"]]},{"k":"animals","kn":"Животные","f":"cats","fn":"Кошачьи","fe":"Cats","i":[["an_tiger","q","Тигр","Tiger"],["an_jaguar","r","Ягуар","Jaguar"],["an_lynx","b","Рысь","Lynx"],["an_cheetah","n","Гепард","Cheetah"],["an_kitten","p","Котёнок","Kitten"]]},{"k":"animals","kn":"Животные","f":"primates","fn":"Приматы","fe":"Primates","i":[["an_gorilla","k","Горилла","Gorilla"],["an_orangutan","q","Орангутан","Orangutan"],["an_baboon","r","Бабуин","Baboon"],["an_lemur","b","Лемур","Lemur"],["an_gibbon","n","Гиббон","Gibbon"],["an_capuchin","p","Капуцин","Capuchin"]]},{"k":"animals","kn":"Животные","f":"birds","fn":"Птицы","fe":"Birds","i":[["an_eagle","k","Орёл","Eagle"],["an_falcon","q","Сокол","Falcon"],["an_penguin","r","Пингвин","Penguin"],["an_flamingo","b","Фламинго","Flamingo"],["an_owl","n","Сова","Owl"],["an_chick","p","Цыплёнок","Chick"]]},{"k":"animals","kn":"Животные","f":"whales","fn":"Китообразные","fe":"Whales","i":[["an_bluewhale","k","Синий кит","Blue whale"],["an_orca","q","Косатка","Orca"],["an_sperm","r","Кашалот","Sperm whale"],["an_narwhal","b","Нарвал","Narwhal"],["an_beluga","p","Белуха","Beluga"]]},{"k":"animals","kn":"Животные","f":"sharks","fn":"Хрящевые рыбы","fe":"Sharks & rays","i":[["an_whaleshark","k","Китовая акула","Whale shark"],["an_hammerhead","r","Акула-молот","Hammerhead"],["an_sawfish","b","Пилорыл","Sawfish"],["an_manta","n","Манта","Manta ray"],["an_dogfish","p","Катран","Dogfish"]]},{"k":"plants","kn":"Растения","f":"flowers","fn":"Цветы","fe":"Flowers","i":[["ol_sunflower","k","Подсолнух","Sunflower"],["ol_rose","q","Роза","Rose"],["ol_cactus","r","Кактус","Cactus"],["ol_tulip","b","Тюльпан","Tulip"],["ol_dandelion","n","Одуванчик","Dandelion"],["ol_daisy","p","Ромашка","Daisy"]]},{"k":"plants","kn":"Растения","f":"trees","fn":"Деревья","fe":"Trees","i":[["ol_oak","k","Дуб","Oak"],["ol_sequoia","q","Секвойя","Sequoia"],["ol_baobab","r","Баобаб","Baobab"],["ol_spruce","b","Ель","Spruce"],["ol_maple","n","Клён","Maple"],["ol_sprout","p","Росток","Sprout"]]},{"k":"plants","kn":"Растения","f":"cereals","fn":"Злаки","fe":"Cereals","i":[["nt_corn","k","Кукуруза","Corn"],["nt_bamboo","q","Бамбук","Bamboo"],["nt_cane","r","Сахарный тростник","Sugar cane"],["nt_rice","b","Рис","Rice"],["nt_oat","n","Овёс","Oats"],["nt_wheat","p","Пшеница","Wheat"]]},{"k":"plants","kn":"Растения","f":"carnivorous","fn":"Хищные растения","fe":"Carnivorous plants","i":[["nt_nepenthes","k","Непентес","Pitcher plant"],["nt_flytrap","q","Венерина мухоловка","Venus flytrap"],["nt_sarracenia","r","Саррацения","Sarracenia"],["nt_sundew","b","Росянка","Sundew"],["nt_butterwort","n","Жирянка","Butterwort"],["nt_bladderwort","p","Пузырчатка","Bladderwort"]]},{"k":"plants","kn":"Растения","f":"succulents","fn":"Суккуленты","fe":"Succulents","i":[["nt_agave","k","Агава","Agave"],["nt_aloe","q","Алоэ","Aloe"],["nt_opuntia","r","Опунция","Prickly pear"],["nt_echeveria","b","Эхеверия","Echeveria"],["nt_lithops","n","Литопс","Lithops"],["nt_crassula","p","Толстянка","Jade plant"]]},{"k":"fungi","kn":"Грибы","f":"capfungi","fn":"Шляпочные грибы","fe":"Cap mushrooms","i":[["ol_porcini","k","Белый гриб","Porcini"],["ol_amanita","q","Мухомор","Fly agaric"],["ol_bolete","r","Подберёзовик","Birch bolete"],["ol_chanterelle","b","Лисичка","Chanterelle"],["ol_ryzhik","n","Рыжик","Saffron milk cap"],["ol_honey","p","Опята","Honey fungus"]]},{"k":"fungi","kn":"Грибы","f":"oddfungi","fn":"Удивительные грибы","fe":"Odd fungi","i":[["ol_morel","k","Сморчок","Morel"],["ol_mold","q","Плесень пеницилл","Penicillium mould"],["ol_polypore","r","Трутовик","Bracket fungus"],["ol_hedgehog","b","Ежовик","Hedgehog mushroom"],["ol_puffball","n","Дождевик","Puffball"],["ol_yeast","p","Дрожжи","Yeast"]]},{"k":"fungi","kn":"Грибы","f":"poisonfungi","fn":"Ядовитые грибы","fe":"Poisonous fungi","i":[["nf_deathcap","k","Бледная поганка","Death cap"],["nf_panther","q","Пантерный мухомор","Panther cap"],["nf_satan","r","Сатанинский гриб","Satan's bolete"],["nf_falsechant","b","Ложная лисичка","False chanterelle"],["nf_gyromitra","n","Строчок","False morel"],["nf_falsehoney","p","Ложный опёнок","Sulphur tuft"]]},{"k":"fungi","kn":"Грибы","f":"farmfungi","fn":"Культурные грибы","fe":"Farmed fungi","i":[["nf_shiitake","k","Шиитаке","Shiitake"],["nf_maitake","q","Мэйтаке","Maitake"],["nf_champignon","r","Шампиньон","Button mushroom"],["nf_oyster","b","Вешенка","Oyster mushroom"],["nf_enoki","n","Эноки","Enoki"],["nf_truffle","p","Трюфель","Truffle"]]},{"k":"fungi","kn":"Грибы","f":"treefungi","fn":"Древесные грибы","fe":"Tree fungi","i":[["nf_reishi","k","Рейши","Reishi"],["nf_chaga","q","Чага","Chaga"],["nf_sulphur","r","Серно-жёлтый трутовик","Chicken of the woods"],["nf_woodear","b","Иудино ухо","Wood ear"],["nf_cordyceps","n","Кордицепс","Cordyceps"],["nf_splitgill","p","Щелелистник","Split gill"]]},{"k":"bacteria","kn":"Бактерии","f":"cocci","fn":"Кокки","fe":"Cocci","i":[["ol_staph","k","Стафилококк","Staphylococcus"],["ol_strepto","q","Стрептококк","Streptococcus"],["ol_sarcina","r","Сарцина","Sarcina"],["ol_diplo","b","Диплококк","Diplococcus"],["ol_pneumo","n","Пневмококк","Pneumococcus"],["ol_coccus","p","Кокк","Coccus"]]},{"k":"bacteria","kn":"Бактерии","f":"rods","fn":"Палочки и спирали","fe":"Rods and spirals","i":[["ol_ecoli","k","Кишечная палочка","E. coli"],["ol_vibrio","q","Вибрион","Vibrio"],["ol_bacillus","r","Бацилла","Bacillus"],["ol_spirillum","b","Спирилла","Spirillum"],["ol_proteus","n","Протей","Proteus"],["ol_lacto","p","Лактобактерия","Lactobacillus"]]},{"k":"bacteria","kn":"Бактерии","f":"cyano","fn":"Цианобактерии","fe":"Cyanobacteria","i":[["nb_nostoc","k","Носток","Nostoc"],["nb_spirulina","q","Спирулина","Spirulina"],["nb_anabaena","r","Анабена","Anabaena"],["nb_oscillatoria","b","Осциллатория","Oscillatoria"],["nb_prochloro","n","Прохлорококк","Prochlorococcus"],["nb_synecho","p","Синехококк","Synechococcus"]]},{"k":"bacteria","kn":"Бактерии","f":"spiro","fn":"Спирохеты","fe":"Spirochetes","i":[["nb_borrelia","k","Боррелия","Borrelia"],["nb_lepto","q","Лептоспира","Leptospira"],["nb_trepo","r","Трепонема","Treponema"],["nb_spirochaeta","b","Спирохета","Spirochaeta"],["nb_cristispira","n","Кристиспира","Cristispira"],["nb_brachy","p","Брахиспира","Brachyspira"]]},{"k":"bacteria","kn":"Бактерии","f":"actino","fn":"Актинобактерии","fe":"Actinobacteria","i":[["nb_strepto","k","Стрептомицет","Streptomyces"],["nb_myco","q","Микобактерия","Mycobacterium"],["nb_coryne","r","Коринебактерия","Corynebacterium"],["nb_bifido","b","Бифидобактерия","Bifidobacterium"],["nb_nocardia","n","Нокардия","Nocardia"],["nb_micrococ","p","Микрококк","Micrococcus"]]},{"k":"viruses","kn":"Вирусы","f":"phages","fn":"Бактериофаги","fe":"Bacteriophages","i":[["ol_t4","k","Фаг T4","Phage T4"],["ol_t7","q","Фаг T7","Phage T7"],["ol_lambda","r","Фаг лямбда","Phage lambda"],["ol_phix","b","Фаг ΦX174","Phage ΦX174"],["ol_phi29","n","Фаг Φ29","Phage Φ29"],["ol_ms2","p","Фаг MS2","Phage MS2"]]},{"k":"viruses","kn":"Вирусы","f":"virions","fn":"Вирионы","fe":"Virions","i":[["ol_adeno","k","Аденовирус","Adenovirus"],["ol_corona","q","Коронавирус","Coronavirus"],["ol_tmv","r","Вирус табачной мозаики","Tobacco mosaic virus"],["ol_rota","b","Ротавирус","Rotavirus"],["ol_flu","n","Вирус гриппа","Influenza virus"],["ol_noro","p","Норовирус","Norovirus"]]},{"k":"viruses","kn":"Вирусы","f":"giantvir","fn":"Гигантские вирусы","fe":"Giant viruses","i":[["nv_mimi","k","Мимивирус","Mimivirus"],["nv_pandora","q","Пандоравирус","Pandoravirus"],["nv_mega","r","Мегавирус","Megavirus"],["nv_pitho","b","Питовирус","Pithovirus"],["nv_mama","n","Мамавирус","Mamavirus"],["nv_sputnik","p","Вирофаг Спутник","Sputnik virophage"]]},{"k":"viruses","kn":"Вирусы","f":"plantvir","fn":"Вирусы растений","fe":"Plant viruses","i":[["nv_cmv","k","Вирус мозаики огурца","Cucumber mosaic virus"],["nv_tulip","q","Вирус пёстрых тюльпанов","Tulip breaking virus"],["nv_pvx","r","Вирус X картофеля","Potato virus X"],["nv_bydv","b","Вирус жёлтой карликовости","Barley yellow dwarf virus"],["nv_tbsv","n","Вирус кустистости томатов","Tomato bushy stunt virus"],["nv_viroid","p","Вироид","Viroid"]]},{"k":"viruses","kn":"Вирусы","f":"archvir","fn":"Вирусы архей","fe":"Archaeal viruses","i":[["nv_bottle","k","Вирус-бутылка","Bottle virus"],["nv_twotail","q","Двуххвостый вирус","Two-tailed virus"],["nv_sirv","r","Палочковидный вирус","Rod-shaped virus"],["nv_filament","b","Нитевидный вирус","Filamentous virus"],["nv_spindle","n","Веретеновидный вирус","Spindle virus"],["nv_droplet","p","Вирус-капля","Droplet virus"]]},{"k":"humans","kn":"Люди","f":"stone","fn":"Каменный век","fe":"Stone Age","i":[["hu_stone_chief","k","Вождь","Chief"],["hu_stone_shaman","q","Шаман","Shaman"],["hu_stone_mammoth","r","Мамонт","Mammoth"],["hu_stone_hunter","b","Охотник","Hunter"],["hu_stone_slinger","n","Пращник","Slinger"],["hu_stone_gatherer","p","Собирательница","Gatherer"]]},{"k":"humans","kn":"Люди","f":"iron","fn":"Железный век","fe":"Iron Age","i":[["hu_iron_king","k","Царь","King"],["hu_iron_chariot","q","Колесница","Chariot"],["hu_iron_tower","r","Башня","Tower"],["hu_iron_archer","b","Лучник","Archer"],["hu_iron_rider","n","Всадник","Rider"],["hu_iron_legion","p","Легионер","Legionary"]]},{"k":"humans","kn":"Люди","f":"industrial","fn":"Промышленный век","fe":"Industrial Age","i":[["hu_ind_emperor","k","Император","Emperor"],["hu_ind_train","q","Бронепоезд","Armoured train"],["hu_ind_armored","r","Броневик","Armoured car"],["hu_ind_airship","b","Дирижабль","Airship"],["hu_ind_cavalry","n","Гусар","Hussar"],["hu_ind_rifleman","p","Стрелок","Rifleman"]]},{"k":"humans","kn":"Люди","f":"human","fn":"Современный век","fe":"Modern Age","i":[["hu_general","k","Генерал","General"],["hu_jet","q","Атомный истребитель","Atomic fighter jet"],["hu_tank","r","Танк","Tank"],["hu_helicopter","b","Вертолёт","Helicopter"],["hu_apc","n","БТР","APC"],["hu_spetsnaz","p","Спецназ","Special forces"]]},{"k":"humans","kn":"Люди","f":"tech","fn":"Век технологий","fe":"Age of Technology","i":[["hu_tech_ai","k","Искусственный интеллект","AI"],["hu_tech_mech","q","Боевой мех","Battle mech"],["hu_tech_laser","r","Лазерная турель","Laser turret"],["hu_tech_drone","b","Дрон","Drone"],["hu_tech_exo","n","Экзобоец","Exo-soldier"],["hu_tech_robot","p","Робот","Robot"]]}];
+const KN = { animals: 'Животные', plants: 'Растения', fungi: 'Грибы', bacteria: 'Бактерии', viruses: 'Вирусы', humans: 'Люди' };
+const ROLE = { k: 'Король', q: 'Ферзь', r: 'Ладья', b: 'Слон', n: 'Конь', p: 'Пешка' };
+const MAGENTA_K = new Set(['plants', 'fungi', 'humans']);
+const MAGENTA_F = new Set(['cyano']);
+const GREENISH = /turtle|parrot|frog|iguana|chameleon|mantis/i;
+
+function bgOf(k, f, en) { return MAGENTA_K.has(k) || MAGENTA_F.has(f) || GREENISH.test(en) ? 'magenta' : 'green'; }
+
+function subject(k, f, fe, en, r) {
+  const head = ['animals', 'humans'].includes(k);
+  const crown = r === 'k' ? (head ? ', wearing a small golden royal crown with a red gem on its head' : ', with a small golden royal crown with a red gem resting on top')
+    : r === 'q' ? (head ? ', wearing a delicate golden tiara on its head' : ', with a delicate small golden tiara resting on top') : '';
+  switch (k) {
+    case 'animals': return [`A realistic ${en.toLowerCase()} (a real animal, adult proportions, natural anatomy)${crown}`, 'fur, skin, scales and feathers'];
+    case 'plants': return [`A realistic ${en.toLowerCase()} plant, the whole plant growing upright from a small round clump of soil${crown}`, 'leaf, petal, stem and bark'];
+    case 'fungi': return [`A realistic ${en.toLowerCase()} mushroom (a small natural cluster) growing from a small round clump of moss and soil${crown}`, 'cap, gill and stem'];
+    case 'bacteria': return [`A scientifically accurate ${en} bacterium (${fe.toLowerCase()}), shown as a large detailed museum model in its typical shape, as seen with an electron microscope, in natural-looking false colors${crown}`, 'cell wall and membrane'];
+    case 'viruses': return [`A scientifically accurate ${en} virus particle (${fe.toLowerCase()}), shown as a large detailed museum model standing upright, in natural-looking false colors${crown}`, 'protein capsid and surface'];
+    default: return [`A realistic ${en.toLowerCase()} from the ${fe} (a believable historical or futuristic figure or vehicle, game-quality model)${crown}`, 'skin, fabric, leather and metal'];
+  }
+}
+
+function prompt(fam, it) {
+  const [key, r, ru, en] = it;
+  const [subj, tex] = subject(fam.k, fam.f, fam.fe, en, r);
+  const bg = bgOf(fam.k, fam.f, en) === 'magenta' ? 'pure magenta #FF00FF' : 'pure chroma-key green #00FF00';
+  return `Photorealistic 3D render of a chess game piece. ${subj}.
+Full body, strict side profile view facing LEFT, the whole subject visible with empty margin around it, centered, filling about 80% of the image height.
+Soft studio lighting from the upper left, a gentle rim light, realistic ${tex} detail, rich natural colors, sharp focus.
+No ground, no pedestal, no cast shadow, no text, no logo, no frame, nothing else in the picture.
+The background is one perfectly flat solid color, ${bg}, filling the entire image, with no gradient and no vignette. Do not use that color anywhere on the subject.
+Square 1:1 image.`;
+}
+
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let done = new Set(); try { done = new Set(JSON.parse(store.get('gem.done') || '[]')); } catch (e) {}
+let onlyLeft = false;
+const total = DATA.reduce((n, f) => n + f.i.length, 0);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const $ = (id) => document.getElementById(id);
+
+function paintProgress() {
+  $('cnt').textContent = `${done.size} / ${total} готово`;
+  $('bar').style.width = (100 * done.size / total) + '%';
+}
+
+let kingdom = 'all';
+function chips() {
+  const ks = ['all', ...new Set(DATA.map((f) => f.k))];
+  const t = $('tools');
+  ks.forEach((k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.dataset.k = k; b.textContent = k === 'all' ? 'Все' : KN[k]; b.setAttribute('aria-pressed', String(k === kingdom)); t.insertBefore(b, $('only-left')); });
+  t.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    if (b.id === 'only-left') { onlyLeft = !onlyLeft; b.setAttribute('aria-pressed', String(onlyLeft)); }
+    else { kingdom = b.dataset.k; t.querySelectorAll('[data-k]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }
+    paint();
+  });
+}
+
+function paint() {
+  const q = $('q').value.trim().toLowerCase();
+  const html = DATA.filter((f) => kingdom === 'all' || f.k === kingdom).map((f) => {
+    const items = f.i.filter((it) => (!q || it.join(' ').toLowerCase().includes(q) || f.fn.toLowerCase().includes(q)) && (!onlyLeft || !done.has(it[0])));
+    if (!items.length) return '';
+    const ready = f.i.filter((it) => done.has(it[0])).length;
+    return `<section class="fam"><div class="fam-head"><h3>${esc(f.fn)}</h3><small>${KN[f.k]} · ${ready} / ${f.i.length}</small></div>` + items.map((it) => {
+      const [key, r, ru, en] = it, isDone = done.has(key), bg = bgOf(f.k, f.f, en);
+      return `<article class="card${isDone ? ' done' : ''}" data-key="${key}">
+        <div class="row"><span class="role">${ROLE[r]}</span><span class="nm">${esc(ru)}</span><span class="en">${esc(en)}</span><span class="sp"></span>
+          <span class="swatch" style="background:${bg === 'magenta' ? '#ff00ff' : '#00ff00'}" title="Цвет фона"></span><span class="fname">${key}.png</span></div>
+        <pre class="prompt">${esc(prompt(f, it))}</pre>
+        <div class="row"><button class="btn" type="button" data-copy="p">Копировать промпт</button><button class="btn ghost" type="button" data-copy="f">Копировать имя файла</button><span class="sp"></span>
+          <label class="done-lbl"><input type="checkbox" id="d-${key}" ${isDone ? 'checked' : ''}> Готово</label></div>
+      </article>`;
+    }).join('') + '</section>';
+  }).join('');
+  $('out').innerHTML = html || '<p class="lead">Ничего не найдено.</p>';
+  paintProgress();
+}
+
+function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1600); }
+
+$('out').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const card = b.closest('.card'), key = card.dataset.key;
+  const text = b.dataset.copy === 'f' ? key + '.png' : card.querySelector('.prompt').textContent;
+  const fallback = () => { const r = document.createRange(); r.selectNodeContents(b.dataset.copy === 'f' ? card.querySelector('.fname') : card.querySelector('.prompt')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Выделено — нажмите «Копировать»'); };
+  try { navigator.clipboard.writeText(text).then(() => toast(b.dataset.copy === 'f' ? 'Имя файла скопировано' : 'Промпт скопирован'), fallback); } catch (err) { fallback(); }
+});
+$('out').addEventListener('change', (e) => {
+  const c = e.target; if (!c.id || !c.id.startsWith('d-')) return;
+  const key = c.id.slice(2);
+  if (c.checked) done.add(key); else done.delete(key);
+  store.set('gem.done', JSON.stringify([...done]));
+  c.closest('.card').classList.toggle('done', c.checked);
+  paintProgress();
+});
+$('q').addEventListener('input', paint);
+chips(); paint();
+</script>

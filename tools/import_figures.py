@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Встраивает в игру картинки фигур, нарисованные нейросетью (Gemini и т. п.) на ровном зелёном или розовом фоне.
 
-Запуск: python3 tools/import_figures.py <папка с картинками> [--preview <файл.png>]
+Запуск: python3 tools/import_figures.py <папка с картинками> [--preview <файл.png>] [--gold ключ=x0,y0,x1,y1 …]
+(--gold: если тонкая золотая диадема на розовом фоне пропала — перекрасить её в золото в этой рамке исходной картинки)
 
 Имя файла = ключ картинки в игре: an_lion.png, ol_rose.jpg, hu_stone_chief.webp …
 (список ключей — на странице docs/chess/store/gemini-figures.html).
@@ -63,6 +64,22 @@ def matte(im):
     return out, ('magenta' if magenta else 'green')
 
 
+def gold_fix(im, box):
+    """A thin gold tiara on a magenta screen mirrors the background and gets keyed out with it.
+    Inside box (x0,y0,x1,y1) repaint the pinkish pixels gold, keeping their brightness, before keying."""
+    a = np.asarray(im.convert('RGB')).astype(np.float32)
+    border = np.concatenate([a[:8].reshape(-1, 3), a[-8:].reshape(-1, 3), a[:, :8].reshape(-1, 3), a[:, -8:].reshape(-1, 3)])
+    bg = np.median(border, axis=0)
+    x0, y0, x1, y1 = box
+    r = a[y0:y1, x0:x1]
+    pink = (np.minimum(r[..., 0], r[..., 2]) - r[..., 1]) > 12
+    t = np.clip((np.linalg.norm(r - bg, axis=2) - 25) / 110, 0, 1)[..., None]
+    L = (r.max(axis=2) * 0.5 + r.mean(axis=2) * 0.5)[..., None] / 255
+    gold = np.concatenate([L * 255, L * 215, L * 110], axis=2).clip(0, 255)
+    a[y0:y1, x0:x1] = np.where(pink[..., None], bg * (1 - t) + gold * t, r)
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def fit(im):
     a = np.asarray(im)[..., 3]
     ys, xs = np.where(a > 16)
@@ -81,7 +98,8 @@ def unit_name(key):
     return key[3:] if key.startswith('hu_') else key
 
 
-def main(src, preview=None):
+def main(src, preview=None, gold=None):
+    gold = gold or {}
     html = open(GAME, encoding='utf-8').read()
     m = PAT.search(html)
     assert m, 'embed block not found'
@@ -94,7 +112,10 @@ def main(src, preview=None):
         if key not in data:
             print('skip (unknown key):', fn)
             continue
-        cut, bg = matte(Image.open(os.path.join(src, fn)))
+        im = Image.open(os.path.join(src, fn))
+        if key in gold:
+            im = gold_fix(im, gold[key])
+        cut, bg = matte(im)
         sq = fit(cut)
         buf = io.BytesIO()
         sq.save(buf, 'WEBP', quality=84, method=6)
@@ -129,4 +150,10 @@ if __name__ == '__main__':
         i = args.index('--preview')
         prev = args[i + 1]
         del args[i:i + 2]
-    main(args[0], prev)
+    gold = {}
+    while '--gold' in args:  # --gold key=x0,y0,x1,y1 : rescue a gold crown/tiara keyed out on magenta
+        i = args.index('--gold')
+        k, b = args[i + 1].split('=')
+        gold[k] = tuple(int(v) for v in b.split(','))
+        del args[i:i + 2]
+    main(args[0], prev, gold)

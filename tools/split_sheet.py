@@ -24,6 +24,26 @@ def bg_mask(a):
     return (g - np.maximum(r, b)) > (bg_ - max(br, bb)) * 0.5
 
 
+def erase_grid_lines(im):
+    """Gemini sometimes draws thin panel borders: full-length rows/columns that are not background get painted over."""
+    a = np.asarray(im).astype(np.float32).copy()
+    fg = ~bg_mask(a)
+    border = np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3)])
+    bg = np.median(border, axis=0)
+    for axis in (0, 1):
+        frac = fg.mean(axis=axis)
+        n = len(frac)
+        # a line is thin: much more foreground than the pixels 5 px to either side
+        thin = [i for i in range(5, n - 5) if frac[i] > 0.6 and frac[i - 5] < frac[i] - 0.3 and frac[i + 5] < frac[i] - 0.3]
+        for i in thin:
+            sl = slice(max(0, i - 2), i + 3)
+            if axis == 0:
+                a[:, sl] = bg
+            else:
+                a[sl, :] = bg
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def cells(im, cols, rows):
     """Equal grid, then each cell is nudged to the background gutters so a figure that leans over a line stays whole."""
     a = np.asarray(im.convert('RGB')).astype(np.float32)
@@ -49,7 +69,7 @@ def main():
     args = sys.argv[1:]
     src, cols, rows, out, keys = args[0], int(args[1]), int(args[2]), args[3], args[4:]
     os.makedirs(out, exist_ok=True)
-    im = Image.open(src).convert('RGB')
+    im = erase_grid_lines(Image.open(src).convert('RGB'))
     for key, cell in zip(keys, cells(im, cols, rows)):
         if key == '-':
             continue

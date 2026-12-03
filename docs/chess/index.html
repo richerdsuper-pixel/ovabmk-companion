@@ -311,19 +311,50 @@ h1 .amp { color: var(--coral); }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
 @keyframes flag { from { transform: skewX(-14deg); } to { transform: skewX(14deg); } }
 
-/* whole-figure idle: calm, each world in its own way */
-[class*="i-savanna-"] .idle { animation: breathe 3s ease-in-out infinite; }
-[class*="i-ocean-"] .idle { animation: float 3.4s ease-in-out infinite; }
-[class*="i-fungi-"] .idle { animation: breathe 4.4s ease-in-out infinite; }
-[class*="i-plants-"] .idle { animation: wind 3.6s ease-in-out infinite; }
-[class*="i-cats-"] .idle, [class*="i-primates-"] .idle, [class*="i-birds-"] .idle, [class*="i-human-"] .idle, [class*="i-stone-"] .idle, [class*="i-iron-"] .idle, [class*="i-industrial-"] .idle, [class*="i-tech-"] .idle { animation: breathe 3.2s ease-in-out infinite; }
-[class*="i-whales-"] .idle, [class*="i-sharks-"] .idle { animation: float 3.6s ease-in-out infinite; }
-.i-bacteria-k .idle { animation: breathe 2s ease-in-out infinite; }
-.i-bacteria-q .idle { animation: wiggle 0.9s ease-in-out infinite; }
-.i-bacteria-r .idle { animation: wind 2.4s ease-in-out infinite; }
-.i-bacteria-b .idle { animation: twist 1.6s ease-in-out infinite; }
-.i-bacteria-n .idle { animation: jitter 1.1s steps(2) infinite; }
-.i-bacteria-p .idle { animation: divide 2.2s ease-in-out infinite; }
+/* ---- alive: every kingdom breathes and moves in its own way ----
+   layer 1 (.idle) = body: breathing, swaying, floating; layer 2 (.art) = rare behaviour: looking round, a hop, a gust of wind.
+   --s: per-piece tempo, --d / --d2: per-piece phase, so no two pieces move in step. */
+[class*="i-classic-"] .idle { animation: none; }
+.k-animal .idle, .k-human .idle { animation: breathe calc(3.2s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-fly .idle { animation: breathe calc(2.3s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-swim .idle { animation: float calc(3.8s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-plant .idle { animation: sway calc(4.4s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-fungi .idle { animation: pulse calc(5s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-virus .idle { animation: tumble calc(6.5s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-bact.r-k .idle { animation: breathe calc(2s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-bact.r-q .idle { animation: wiggle calc(1.1s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-bact.r-r .idle { animation: wind calc(2.6s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-bact.r-b .idle { animation: twist calc(1.8s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.k-bact.r-n .idle { animation: jitter calc(1.3s * var(--s, 1)) steps(2) infinite; animation-delay: var(--d, 0s); }
+.k-bact.r-p .idle { animation: divide calc(2.4s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d, 0s); }
+.pc .face .art { transform-origin: 50% 100%; }
+.k-animal .art, .k-human .art { animation: shift calc(11s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d2, 0s); }
+.k-fly .art { animation: hop calc(7s * var(--s, 1)) ease-out infinite; animation-delay: var(--d2, 0s); }
+.k-swim .art { animation: glide calc(8s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d2, 0s); }
+.k-plant .art { animation: gust calc(13s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d2, 0s); }
+.k-fungi .art { animation: puff calc(12s * var(--s, 1)) ease-in-out infinite; animation-delay: var(--d2, 0s); }
+.pc.moving .art, .pc.sel .art, .pc.sleep .art, .pc.check .art, .pc.mated .art, .pc.dying .art { animation: none; }
+/* under attack: breathes fast and keeps still */
+.pc.alert .idle { animation-duration: calc(1.4s * var(--s, 1)); }
+.pc.alert .art { animation: none; }
+/* sleep (animals, people, plants) and anabiosis (fungi, microbes, viruses): a piece left alone for a while dozes off */
+.pc.sleep:not(.sel) .idle { animation: sleep-breathe calc(5.6s * var(--s, 1)) ease-in-out infinite; filter: brightness(0.9) saturate(0.85); }
+.pc.sleep.k-swim:not(.sel) .idle { animation: sleep-drift calc(6.5s * var(--s, 1)) ease-in-out infinite; }
+.pc.sleep.k-plant:not(.sel) .idle { animation: droop calc(7s * var(--s, 1)) ease-in-out infinite; filter: brightness(0.88) saturate(0.8); }
+.pc.sleep.k-fungi:not(.sel) .idle, .pc.sleep.k-bact:not(.sel) .idle, .pc.sleep.k-virus:not(.sel) .idle {
+  animation: frozen calc(9s * var(--s, 1)) ease-in-out infinite; filter: saturate(0.3) brightness(1.12) drop-shadow(0 0 3px rgba(170, 225, 255, 0.95)); }
+.pc.wake .idle { animation: stretch 0.9s ease-out !important; }
+.pc.wake.k-fungi .idle, .pc.wake.k-bact .idle, .pc.wake.k-virus .idle { animation: thaw 0.9s ease-out !important; }
+.zz { position: absolute; left: 0; top: -4%; width: 46%; height: 46%; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.6s; overflow: visible; }
+.pc.sleep:not(.sel) .zz { opacity: 1; }
+.zz text { font: 900 13px/1 system-ui, sans-serif; fill: #fff; stroke: rgba(20, 30, 50, 0.75); stroke-width: 2.2px; paint-order: stroke; opacity: 0; }
+.pc.sleep .zz .z1, .pc.sleep .zz .z2, .pc.sleep .zz .z3 { animation: zfloat 3.6s ease-out infinite; }
+.zz .z2 { animation-delay: 1.2s !important; font-size: 16px; }
+.zz .z3 { animation-delay: 2.4s !important; font-size: 19px; }
+.zz .fr { display: none; }
+.k-fungi .zz .zl, .k-bact .zz .zl, .k-virus .zz .zl, .k-plant .zz .zl { display: none; }
+.k-fungi .zz .fr, .k-bact .zz .fr, .k-virus .zz .fr { display: inline; }
+.zz .fr text { fill: #dff4ff; stroke: rgba(40, 90, 140, 0.7); font-size: 15px; }
 .i-savanna-k { --step: 0.5s; } .i-savanna-q { --step: 0.15s; } .i-savanna-r { --step: 0.17s; } .i-savanna-b { --step: 0.5s; } .i-savanna-n { --step: 0.15s; } .i-savanna-p { --step: 0.2s; }
 .i-ocean-r { --step: 0.45s; } .i-ocean-b { --step: 0.12s; }
 .i-plants-k { --step: 0.45s; } .i-plants-q { --step: 0.24s; } .i-plants-r { --step: 0.36s; } .i-plants-b { --step: 0.3s; } .i-plants-p { --step: 0.2s; }
@@ -336,6 +367,21 @@ h1 .amp { color: var(--coral); }
 .pc.die-spores .idle, .pc.die-wilt .idle { animation: wilt 0.8s ease-in forwards; }
 
 @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.015, 1.04); } }
+@keyframes sway { 0%, 100% { transform: skewX(1.6deg); } 50% { transform: skewX(-1.6deg) scaleY(1.01); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025, 1.035); } }
+@keyframes tumble { 0%, 100% { transform: translateY(1%) rotate(-5deg); } 50% { transform: translateY(-6%) rotate(5deg); } }
+@keyframes shift { 0%, 60%, 100% { transform: none; } 66%, 74% { transform: translateX(-1.6%) rotate(-1.4deg); } 82% { transform: translateX(0.6%) rotate(0.9deg); } 90% { transform: none; } }
+@keyframes hop { 0%, 82%, 100% { transform: none; } 85% { transform: translateY(-8%) scale(0.98, 1.03); } 88% { transform: scale(1.04, 0.96); } 91% { transform: translateY(-4%); } 94% { transform: none; } }
+@keyframes glide { 0%, 100% { transform: rotate(-1.8deg); } 50% { transform: translateX(-2.5%) rotate(1.8deg); } }
+@keyframes gust { 0%, 78%, 100% { transform: none; } 83% { transform: skewX(-6deg); } 87% { transform: skewX(2.5deg); } 91% { transform: skewX(-1.2deg); } 95% { transform: none; } }
+@keyframes puff { 0%, 84%, 100% { transform: none; } 88% { transform: scale(1.07, 0.93); } 92% { transform: scale(0.97, 1.04); } 96% { transform: none; } }
+@keyframes sleep-breathe { 0%, 100% { transform: translateY(3%) scale(1.01, 0.94); } 45% { transform: translateY(3%) scale(1.035, 0.98); } }
+@keyframes sleep-drift { 0%, 100% { transform: translateY(5%) rotate(3deg); } 50% { transform: translateY(8%) rotate(4.5deg); } }
+@keyframes droop { 0%, 100% { transform: skewX(-5deg) scaleY(0.94); } 50% { transform: skewX(-4deg) scaleY(0.955); } }
+@keyframes frozen { 0%, 100% { transform: scale(0.97); } 50% { transform: scale(0.975); } }
+@keyframes stretch { 0% { transform: translateY(3%) scale(1.01, 0.94); } 35% { transform: translateY(-4%) scale(0.95, 1.12); } 60% { transform: scale(1.04, 0.96); } 80% { transform: scale(0.99, 1.02); } 100% { transform: none; } }
+@keyframes thaw { 0% { transform: scale(0.97); filter: saturate(0.3) brightness(1.12) drop-shadow(0 0 3px rgba(170, 225, 255, 0.95)); } 20% { transform: translateX(-3%) scale(0.98); } 35% { transform: translateX(3%); } 50% { transform: translateX(-2%) scale(1.04); } 100% { transform: none; filter: none; } }
+@keyframes zfloat { 0% { opacity: 0; transform: translate(0, 4px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-6px, -14px); } }
 @keyframes float { 0%, 100% { transform: translateY(1%); } 50% { transform: translateY(-5%); } }
 @keyframes wind { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 @keyframes wiggle { 0%, 100% { transform: rotate(-7deg) translateX(-3%); } 50% { transform: rotate(7deg) translateX(3%); } }
@@ -689,7 +735,7 @@ input[type="range"] { width: 100%; accent-color: var(--coral); height: 28px; }
 .icon-btn.muted .cross { display: block; }
 @media (max-width: 380px) { .legend { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) {
-  .idle, .art g, .card, .toast { animation: none !important; }
+  .idle, .art, .art g, .card, .toast, .zz text { animation: none !important; }
 }
 </style>
 </head>
@@ -2621,17 +2667,46 @@ input[type="range"] { width: 100%; accent-color: var(--coral); height: 28px; }
     let el = els.get(p.id);
     if (!el) {
       el = document.createElement('div');
-      el.innerHTML = '<div class="face"><div class="idle"></div></div><span class="role"></span>';
+      el.innerHTML = '<div class="face"><div class="idle"></div></div><span class="role"></span>' + ZZ;
       el.style.setProperty('--d', (-Math.random() * 5).toFixed(2) + 's');
+      el.style.setProperty('--d2', (-Math.random() * 13).toFixed(2) + 's');
+      el.style.setProperty('--s', (0.85 + Math.random() * 0.35).toFixed(2));
       piecesEl.appendChild(el);
       els.set(p.id, el);
     }
     const army = armyOf(p.c);
     const key = army + '-' + p.t;
-    const keep = [...el.classList].filter((k) => k === 'sel' || k === 'check' || k === 'mated' || k === 'victory' || k.startsWith('mate-'));
-    el.className = `pc side-${p.c} i-${key}` + (keep.length ? ' ' + keep.join(' ') : '');
+    const keep = [...el.classList].filter((k) => k === 'sel' || k === 'check' || k === 'mated' || k === 'victory' || k === 'sleep' || k === 'wake' || k === 'alert' || k.startsWith('mate-'));
+    el.className = `pc side-${p.c} i-${key} ${aliveKind(army)} r-${p.t}` + (keep.length ? ' ' + keep.join(' ') : '');
     if (el.dataset.key !== key) { el.dataset.key = key; el.querySelector('.idle').innerHTML = art(army, p.t); el.querySelector('.role').innerHTML = roleIcon(p.t); }
     return el;
+  }
+
+  // ---- alive: kind of body motion, sleep / anabiosis of pieces left alone, fear when attacked ----
+  const ZZ = '<svg class="zz" viewBox="0 0 40 40" aria-hidden="true"><g class="zl"><text class="z1" x="22" y="30">z</text><text class="z2" x="12" y="24">z</text><text class="z3" x="2" y="18">Z</text></g>'
+    + '<g class="fr"><text class="z1" x="22" y="30">❄</text><text class="z2" x="10" y="22">❄</text><text class="z3" x="0" y="14">❄</text></g></svg>';
+  const ALIVE_KIND = { savanna: 'k-animal', ocean: 'k-swim', whales: 'k-swim', sharks: 'k-swim', birds: 'k-fly', plants: 'k-plant', fungi: 'k-fungi', bacteria: 'k-bact' };
+  const KIND_BY_KINGDOM = { animals: 'k-animal', plants: 'k-plant', fungi: 'k-fungi', bacteria: 'k-bact', viruses: 'k-virus', humans: 'k-human' };
+  function aliveKind(army) {
+    if (ALIVE_KIND[army]) return ALIVE_KIND[army];
+    const k = kingdomOf(army);
+    return (k && KIND_BY_KINGDOM[k.id]) || 'k-none';
+  }
+  const SLEEP_PLIES = 12; // six full moves without moving and nobody threatening it
+  function alive(el, p, i) {
+    const ply = G.hist.length;
+    if (el.dataset.sq !== String(i) || !el.dataset.mv || +el.dataset.mv > ply) { el.dataset.sq = i; el.dataset.mv = ply; }
+    const cl = el.classList;
+    const busy = cl.contains('sel') || cl.contains('check') || cl.contains('mated') || cl.contains('victory') || !!G.over;
+    const threat = !busy && attacked(S.b, i, other(p.c));
+    const sleepy = !busy && !threat && ply - +el.dataset.mv >= SLEEP_PLIES && !cl.contains('i-classic-' + p.t);
+    if (cl.contains('sleep') && !sleepy) {
+      cl.add('wake');
+      clearTimeout(el._wake);
+      el._wake = setTimeout(() => cl.remove('wake'), 950);
+    }
+    cl.toggle('sleep', sleepy);
+    cl.toggle('alert', threat);
   }
 
   function render() {
@@ -2640,6 +2715,7 @@ input[type="range"] { width: 100%; accent-color: var(--coral); height: 28px; }
       if (!p) return;
       seen.add(p.id);
       const el = pieceEl(p);
+      alive(el, p, i);
       const d = disp(i);
       el.style.transform = T(d.x, d.y);
     });
